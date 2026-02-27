@@ -26,61 +26,17 @@
 package treemap
 
 import (
-	"bytes"
-	"encoding/binary"
+	"github.com/ngtcp2/fuzzeddataprovider-go"
 )
-
-type FuzzerProvider struct {
-	buf *bytes.Reader
-}
-
-func NewFuzzerProvider(buf []byte) *FuzzerProvider {
-	return &FuzzerProvider{
-		buf: bytes.NewReader(buf),
-	}
-}
-
-func (fp *FuzzerProvider) ConsumeUint32() (uint32, bool) {
-	var n uint32
-
-	err := binary.Read(fp.buf, binary.BigEndian, &n)
-	if err != nil {
-		return 0, false
-	}
-
-	return n, true
-}
-
-func (fp *FuzzerProvider) ConsumeBool() (bool, bool) {
-	var b bool
-
-	err := binary.Read(fp.buf, binary.BigEndian, &b)
-	if err != nil {
-		return false, false
-	}
-
-	return b, true
-}
 
 func FuzzMap(input []byte) int {
 	m := New[uint32, uint32]()
-	fp := NewFuzzerProvider(input)
+	fp := fuzz.NewFuzzedDataProvider(input)
 
-	for {
-		key, ok := fp.ConsumeUint32()
-		if !ok {
-			break
-		}
-
-		insert, ok := fp.ConsumeBool()
-		if !ok {
-			break
-		}
-
-		remove, ok := fp.ConsumeBool()
-		if !ok {
-			break
-		}
+	for fp.RemainingBytes() > 0 {
+		key := fp.ConsumeUint32()
+		insert := fp.ConsumeBool()
+		remove := fp.ConsumeBool()
 
 		if insert {
 			m.Insert(key, key)
